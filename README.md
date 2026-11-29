@@ -7,13 +7,13 @@ Please refer to our [support policy](https://shimmersensing.com/support/wireless
 Should you require asistance, fixes, new features or updates please contact us on support.
 
 # Prerequisites 
-A Shimmer3 with a RN4678 radio and the appropriate [firmware](https://github.com/ShimmerResearch/shimmer3/releases) , we currently recommend using LogAndStream_Shimmer3_BLE_v0.16.004. 
+A Shimmer3 with a RN4678 radio and the appropriate [firmware](https://github.com/ShimmerResearch/shimmer3-firmware/releases) , we currently recommend using LogAndStream_Shimmer3_BLE_v0.16.004. 
 
 # Quick Start Guide
 1) Use ShimmerExamplePlot (both macOS and iOS is supported)
 2) Goto Signing & Capabilities, set to automatically manage signing, set your team
 3) Start the active scheme ShimmerExamplePlot
-4) Update your Shimmer 3 device to the following https://github.com/ShimmerResearch/shimmer3/releases/tag/LogAndStream_Shimmer3_BLE_v0.16.002 ,please note of the bug noted in known issues below, should the bug occur, just press disconnect and re-connect to the device. This bug should only occur once everytime you switch back/on a device. We are working on a fix for the issue, but if there is urgency please contact us on support.
+4) Update your Shimmer 3 device to the following https://github.com/ShimmerResearch/shimmer3-firmware/releases/tag/LogAndStream_Shimmer3_BLE_v0.16.002 ,please note of the bug noted in known issues below, should the bug occur, just press disconnect and re-connect to the device. This bug should only occur once everytime you switch back/on a device. We are working on a fix for the issue, but if there is urgency please contact us on support.
 5) Once the firmware has been updated press scan
 6) From the list of scanned devices pick the Shimmer3 device you want to connect to, note that you might have to scan multiple times to find the device
    ![50D3E716-6A75-4F0C-958A-C2AF3A6FB763](https://github.com/ShimmerEngineering/SwiftAPI/assets/2862032/4a8839c0-bfae-432f-a1ac-e73a5953a6ee)
