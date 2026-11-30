@@ -249,25 +249,21 @@ public class Shimmer3Protocol : NSObject, ShimmerProtocol {
     }
     
     public func getSamplingRateIndex()->Int{
-        var index = 0
-        if(CurrentSamplingRate.isEqual(to: Shimmer3Protocol.SamplingRate.RATE_1Hz.rawValue)){
-            index = 0
-        }else if(CurrentSamplingRate.isEqual(to: Shimmer3Protocol.SamplingRate.RATE_10_2Hz.rawValue)){
-            index = 1
-        }else if(CurrentSamplingRate.isEqual(to: Shimmer3Protocol.SamplingRate.RATE_51_2Hz.rawValue)){
-            index = 2
-        }else if(CurrentSamplingRate.isEqual(to: Shimmer3Protocol.SamplingRate.RATE_102_4Hz.rawValue)){
-            index = 3
-        }else if(CurrentSamplingRate.isEqual(to: Shimmer3Protocol.SamplingRate.RATE_204_8Hz.rawValue)){
-            index = 4
-        }else if(CurrentSamplingRate.isEqual(to: Shimmer3Protocol.SamplingRate.RATE_256Hz.rawValue)){
-            index = 5
-        }else if(CurrentSamplingRate.isEqual(to: Shimmer3Protocol.SamplingRate.RATE_512Hz.rawValue)){
-            index = 6
-        }else if(CurrentSamplingRate.isEqual(to: Shimmer3Protocol.SamplingRate.RATE_1024Hz.rawValue)){
-            index = 7
-        }
-        return index
+        return Shimmer3Protocol.samplingRateIndex(forRate: CurrentSamplingRate)
+    }
+
+    /// The index of the `SamplingRate` a rate is set as (`SamplingRate.fromValue`
+    /// takes it back), or 0 when it is none of them.
+    ///
+    /// Matched by divider, not by rate (DEV-1640). `CurrentSamplingRate` is the
+    /// rate the device's divider gives, from an inquiry or a set, and 10.2 Hz is
+    /// set as divider 3213, which is 10.1985 Hz, so comparing the rates would
+    /// never find it.
+    public static func samplingRateIndex(forRate rateHz: Double) -> Int {
+        let rates: [SamplingRate] = [.RATE_1Hz, .RATE_10_2Hz, .RATE_51_2Hz, .RATE_102_4Hz,
+                                     .RATE_204_8Hz, .RATE_256Hz, .RATE_512Hz, .RATE_1024Hz]
+        guard let divider = ShimmerSamplingRate.divider(forRate: rateHz) else { return 0 }
+        return rates.firstIndex(where: { ShimmerSamplingRate.divider(forRate: $0.rawValue) == divider }) ?? 0
     }
     
     public func getCalibrationDump() async {
@@ -1814,8 +1810,17 @@ public class Shimmer3Protocol : NSObject, ShimmerProtocol {
     }
     
     
+    /// Sets the sampling rate (SET_SAMPLING_RATE_COMMAND). The divider sent is
+    /// the one the Java driver writes for the rate (`ShimmerSamplingRate`,
+    /// DEV-1640): 100 Hz sends 327 and runs at 100.21 Hz, 1000 Hz sends 32 and
+    /// runs at 1024 Hz. On the ACK, `CurrentSamplingRate` is the rate the device
+    /// will sample at, not the one asked for. A rate that is not a positive
+    /// number sends nothing and returns false.
     public func sendSetSamplingRateCommand(samplingRate: Double) async -> Bool?{
-        var samplingByteValue = (Int)(32768/samplingRate)
+        guard let samplingByteValue = ShimmerSamplingRate.divider(forRate: samplingRate) else {
+            print("Cannot set a sampling rate of \(samplingRate) Hz")
+            return false
+        }
         var bytes = [UInt8]()
      
         bytes.append(PacketTypeShimmer.setSamplingRateCommand.rawValue)
@@ -1829,7 +1834,7 @@ public class Shimmer3Protocol : NSObject, ShimmerProtocol {
             }
         }
         if (result ?? false) {
-            CurrentSamplingRate = samplingRate
+            CurrentSamplingRate = ShimmerSamplingRate.rate(forDivider: samplingByteValue) ?? samplingRate
         }
         return result
     }
@@ -1892,18 +1897,12 @@ public class Shimmer3Protocol : NSObject, ShimmerProtocol {
     }
 
     
+    /// The InfoMem with its sampling-rate bytes set to the divider the Java
+    /// driver writes for `samplingRateFreq` (`ShimmerSamplingRate.infoMem`,
+    /// DEV-1640). Until DEV-1640 this rounded `32768 / rate`, so 100 Hz wrote 328
+    /// where `sendSetSamplingRateCommand` sent 327.
     public func updateInfoMemSamplingRate(infomem: [UInt8],samplingRateFreq: Double) -> [UInt8]{
-
-        var infomemtoupdate = infomem
-        let samplingRate = (Int)(round(32768.0/samplingRateFreq))
-        var buff = [UInt8]()
-        buff.append(UInt8(samplingRate & 0xFF))
-        buff.append(UInt8((samplingRate >> 8) & 0xFF))
-    
-        infomemtoupdate[ConfigByteLayoutShimmer3.idxShimmerSamplingRate] = buff[ConfigByteLayoutShimmer3.idxShimmerSamplingRate]
-        infomemtoupdate[ConfigByteLayoutShimmer3.idxShimmerSamplingRate + 1] = buff[ConfigByteLayoutShimmer3.idxShimmerSamplingRate + 1]
-
-        return infomemtoupdate
+        return ShimmerSamplingRate.infoMem(infomem, settingRate: samplingRateFreq)
         
     }
     
